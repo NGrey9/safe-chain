@@ -112,6 +112,53 @@ describe("parsePackagesFromInstallArgs", () => {
     ]);
   });
 
+  it("should set the default tag when passed in combined --tag=value form", () => {
+    assert.deepEqual(
+      parsePackagesFromInstallArgs(["install", "react", "--tag=next"]),
+      [{ name: "react", version: "next" }]
+    );
+    assert.deepEqual(
+      parsePackagesFromInstallArgs(["install", "react", "--tag=v1=rc"]),
+      [{ name: "react", version: "v1=rc" }]
+    );
+  });
+
+  it("should apply combined --tag=value before packages and preserve explicit versions", () => {
+    const args = [
+      "install",
+      "--registry=https://registry.example.com/?a=b",
+      "--tag=next",
+      "react",
+      "lodash@4.17.21",
+    ];
+
+    const result = parsePackagesFromInstallArgs(args);
+
+    assert.deepEqual(result, [
+      { name: "react", version: "next" },
+      { name: "lodash", version: "4.17.21" },
+    ]);
+  });
+
+  it("should let a later --tag option override an earlier one across both forms", () => {
+    const args = ["install", "react", "--tag", "beta", "--tag=canary"];
+
+    const result = parsePackagesFromInstallArgs(args);
+
+    assert.deepEqual(result, [{ name: "react", version: "canary" }]);
+  });
+
+  it("should keep default tag when --tag= has an empty value or --tag has no following value", () => {
+    assert.deepEqual(
+      parsePackagesFromInstallArgs(["install", "react", "--tag="]),
+      [{ name: "react", version: "latest" }]
+    );
+    assert.deepEqual(
+      parsePackagesFromInstallArgs(["install", "react", "--tag"]),
+      [{ name: "react", version: "latest" }]
+    );
+  });
+
   it("should ignore alias", () => {
     const args = ["install", "express@npm:express@4.17.1"];
 

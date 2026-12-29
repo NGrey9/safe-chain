@@ -8,6 +8,7 @@
  * @typedef {Object} NpmOption
  * @property {string} name
  * @property {number} numberOfParameters
+ * @property {string} [value]
  */
 
 /**
@@ -28,9 +29,13 @@ export function parsePackagesFromInstallArgs(args) {
       // If the option has a parameter, skip the next argument as well
       i += npmOption.numberOfParameters;
 
-      // it a tag is specified, set the default tag
+      // if a tag is specified, set the default tag
       if (npmOption.name === "--tag") {
-        defaultTag = args[i];
+        const tagValue =
+          npmOption.value !== undefined ? npmOption.value : args[i];
+        if (tagValue) {
+          defaultTag = tagValue;
+        }
       }
 
       continue;
@@ -62,6 +67,18 @@ function getNpmOption(arg) {
       name: arg,
       numberOfParameters: 1,
     };
+  }
+
+  const equalsIndex = arg.indexOf("=");
+  if (equalsIndex > 0) {
+    const optionName = arg.slice(0, equalsIndex);
+    if (isNpmOptionWithParameter(optionName)) {
+      return {
+        name: optionName,
+        numberOfParameters: 0,
+        value: arg.slice(equalsIndex + 1),
+      };
+    }
   }
 
   // Arguments starting with "-" or "--" are considered npm options
